@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NavaGong — Peta Sembilan Istana (九宮命理)</title>
+  <!-- Favicon SVG NavaGong (Stempel Kisi 3x3 Pusat Titik) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='%23A63429'/%3E%3Cline x1='23' y1='11' x2='23' y2='53' stroke='%23F9F7F2' stroke-width='3' stroke-linecap='round'/%3E%3Cline x1='41' y1='11' x2='41' y2='53' stroke='%23F9F7F2' stroke-width='3' stroke-linecap='round'/%3E%3Cline x1='11' y1='23' x2='53' y2='23' stroke='%23F9F7F2' stroke-width='3' stroke-linecap='round'/%3E%3Cline x1='11' y1='41' x2='53' y2='41' stroke='%23F9F7F2' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%23F9F7F2'/%3E%3C/svg%3E">
+  <!-- Google Fonts: Playfair Display, Noto Serif TC, Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS: NEO-TIONGKOK MINIMALIS (@navagong_minimalis)
+       ===================================================================== */
+    :root {
+      --bg-paper: #F9F7F2;      /* Kertas Xuan hangat */
+      --surface: #FFFFFF;       /* Permukaan kartu bersih */
+      --surface-soft: #F3EFE6;  /* Permukaan sekunder lembut */
+      --ink: #2C2A29;           /* Tinta arang utama */
+      --ink-muted: #6E6A66;     /* Teks sekunder */
+      --vermilion: #A63429;     /* Merah vermilion redup */
+      --vermilion-soft: rgba(166, 52, 41, 0.08);
+      --jade: #4A6B5D;          /* Hijau jade tenang */
+      --jade-soft: rgba(74, 107, 93, 0.12);
+      --gold-line: #D4C8B8;     /* Garis emas lembut */
+      --shadow-sm: 0 2px 8px rgba(44, 42, 41, 0.04);
+      --shadow-md: 0 8px 24px rgba(44, 42, 41, 0.08);
+      --radius: 8px;
+      --radius-lg: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Kunci scroll selama opening masih tampil */
+    body.opening-active {
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    .serif { font-family: 'Playfair Display', serif; }
+    .hanzi { font-family: 'Noto Serif TC', serif; }
+
+    /* =====================================================================
+       OPENING SCREEN: GORESAN TINTA & STEMPEL SEMBILAN ISTANA
+       ===================================================================== */
+    #navagong-opening {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background-color: var(--bg-paper);
+      /* Tekstur kertas xuan sangat halus */
+      background-image:
+        radial-gradient(rgba(44, 42, 41, 0.03) 1px, transparent 0),
+        radial-gradient(rgba(166, 52, 41, 0.025) 1px, transparent 0);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+      text-align: center;
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #navagong-opening.is-closing {
+      opacity: 0;
+      transform: translateY(-18px);
+      pointer-events: none;
+    }
+
+    #navagong-opening.is-hidden {
+      display: none !important;
+    }
+
+    .opening-inner {
+      max-width: 440px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Wadah Logo SVG Stempel */
+    .opening-logo-wrap {
+      width: clamp(92px, 24vw, 120px);
+      height: clamp(92px, 24vw, 120px);
+      margin-bottom: 1.5rem;
+      filter: drop-shadow(0 8px 20px rgba(166, 52, 41, 0.14));
+    }
+
+    .opening-seal-bg {
+      fill: var(--vermilion);
+      opacity: 0;
+      transform-origin: center;
+      transform: scale(0.92);
+      animation: sealFillIn 0.7s ease forwards;
+      animation-delay: 1.05s;
+    }
+
+    .opening-seal-border {
+      fill: none;
+      stroke: var(--vermilion);
+      stroke-width: 2.5;
+      stroke-dasharray: 240;
+      stroke-dashoffset: 240;
+      animation: drawStroke 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation-delay: 0.9s;
+    }
+
+    .opening-grid-line {
+      stroke: var(--vermilion);
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-dasharray: 46;
+      stroke-dashoffset: 46;
+      animation:
+        drawStroke 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+        turnLineLight 0.55s ease forwards;
+    }
+
+    .opening-grid-line.l1 { animation-delay: 0.1s, 1.1s; }
+    .opening-grid-line.l2 { animation-delay: 0.25s, 1.1s; }
+    .opening-grid-line.l3 { animation-delay: 0.4s, 1.1s; }
+    .opening-grid-line.l4 { animation-delay: 0.55s, 1.1s; }
+
+    .opening-center-dot {
+      fill: var(--vermilion);
+      opacity: 0;
+      transform-origin: 32px 32px;
+      transform: scale(0);
+      animation:
+        popDot 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+        turnDotLight 0.55s ease forwards;
+      animation-delay: 0.75s, 1.1s;
+    }
+
+    /* Teks Opening */
+    .opening-hanzi {
+      font-family: 'Noto Serif TC', serif;
+      font-size: clamp(0.95rem, 3vw, 1.15rem);
+      color: var(--vermilion);
+      letter-spacing: 0.55em;
+      text-indent: 0.55em;
+      margin-bottom: 0.4rem;
+      opacity: 0;
+      animation: fadeUpSoft 0.8s ease forwards;
+      animation-delay: 1.35s;
+    }
+
+    .opening-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.4rem, 8vw, 3.35rem);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+      opacity: 0;
+      animation: fadeUpSoft 0.8s ease forwards;
+      animation-delay: 1.55s;
+    }
+
+    .opening-subtitle {
+      font-size: clamp(0.9rem, 2.8vw, 1.02rem);
+      color: var(--ink-muted);
+      margin-top: 0.55rem;
+      margin-bottom: 2.15rem;
+      opacity: 0;
+      animation: fadeUpSoft 0.8s ease forwards;
+      animation-delay: 1.75s;
+    }
+
+    /* Tombol Mulai Analisis */
+    .opening-start-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 0.9rem 2.25rem;
+      background-color: var(--vermilion);
+      color: var(--bg-paper);
+      border: 1px solid var(--vermilion);
+      border-radius: 8px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(166, 52, 41, 0.22);
+      opacity: 0;
+      transform: translateY(10px);
+      animation: fadeUpSoft 0.8s ease forwards;
+      animation-delay: 2.05s;
+      transition: background-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .opening-start-btn:hover {
+      background-color: #8E2B22;
+      box-shadow: 0 8px 24px rgba(166, 52, 41, 0.3);
+    }
+
+    .opening-start-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Animasi Keyframes Opening */
+    @keyframes drawStroke {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes popDot {
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes sealFillIn {
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes turnLineLight {
+      to { stroke: #F9F7F2; }
+    }
+    @keyframes turnDotLight {
+      to { fill: #F9F7F2; }
+    }
+    @keyframes fadeUpSoft {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Aksesibilitas Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      .opening-seal-bg,
+      .opening-seal-border,
+      .opening-grid-line,
+      .opening-center-dot,
+      .opening-hanzi,
+      .opening-title,
+      .opening-subtitle,
+      .opening-start-btn {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+        stroke-dashoffset: 0 !important;
+      }
+      .opening-grid-line { stroke: #F9F7F2; }
+      .opening-center-dot { fill: #F9F7F2; }
+    }
+
+    /* =====================================================================
+       APLIKASI UTAMA: LAYOUT & KOMPONEN
+       ===================================================================== */
+    .app-wrapper {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--gold-line);
+      margin-bottom: 1.5rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.55rem 1rem;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--gold-line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      border-color: var(--ink);
+      background: var(--surface-soft);
+    }
+
+    .btn-primary {
+      background: var(--vermilion);
+      color: #FFFFFF;
+      border-color: var(--vermilion);
+    }
+
+    .btn-primary:hover {
+      background: #8E2B22;
+      border-color: #8E2B22;
+      color: #FFFFFF;
+    }
+
+    .btn-jade {
+      background: var(--jade);
+      color: #FFFFFF;
+      border-color: var(--jade);
+    }
+
+    .btn-jade:hover {
+      background: #3B574B;
+      border-color: #3B574B;
+      color: #FFFFFF;
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.7rem;
+      font-size: 0.78rem;
+    }
+
+    /* Main Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--gold-line);
+      overflow-x: auto;
+      padding-bottom: 1px;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      padding: 0.7rem 1.15rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab:hover { color: var(--ink); }
+
+    .nav-tab.active {
+      color: var(--vermilion);
+      border-bottom-color: var(--vermilion);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--gold-line);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .card-title::before {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 18px;
+      background: var(--vermilion);
+      border-radius: 2px;
+    }
+
+    /* Forms & Inputs */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.85rem;
+      align-items: end;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--ink);
+      background: var(--bg-paper);
+      border: 1px solid var(--gold-line);
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+      border-color: var(--vermilion);
+      background: #FFFFFF;
+    }
+
+    textarea.form-control {
+      min-height: 90px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    /* Profile Chips Bar */
+    .profile-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px dashed var(--gold-line);
+    }
+
+    .profile-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      background: var(--surface-soft);
+      border: 1px solid var(--gold-line);
+      border-radius: 99px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .profile-chip.active {
+      background: var(--ink);
+      color: var(--bg-paper);
+      border-color: var(--ink);
+    }
+
+    .profile-chip .del-btn {
+      font-size: 0.9rem;
+      opacity: 0.6;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    .profile-chip .del-btn:hover { opacity: 1; color: #ff8b80; }
+
+    /* Mode Switch (Ringkas vs Lengkap) */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      background: var(--surface);
+      border: 1px solid var(--gold-line);
+      border-radius: var(--radius);
+      padding: 0.7rem 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--gold-line);
+      border-radius: 6px;
+      padding: 3px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 0.4rem 0.9rem;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .segmented button.active {
+      background: var(--ink);
+      color: var(--bg-paper);
+    }
+
+    /* Progressive Disclosure */
+    .advanced-only { display: none; }
+    body.mode-lengkap .advanced-only { display: block; }
+    body.mode-lengkap .advanced-inline { display: inline-block; }
+    .advanced-inline { display: none; }
+
+    /* Two-column Workspace for Lo Shu Grid + Detail */
+    .loshu-workspace {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 780px) {
+      .loshu-workspace { grid-template-columns: 1fr; }
+    }
+
+    /* Kisi 3x3 Lo Shu */
+    .loshu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .palace-cell {
+      background: var(--bg-paper);
+      border: 1px solid var(--gold-line);
+      border-radius: 8px;
+      padding: 0.9rem 0.5rem;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 112px;
+    }
+
+    .palace-cell:hover {
+      border-color: var(--vermilion);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .palace-cell.selected {
+      border: 2px solid var(--vermilion);
+      background: #FFFFFF;
+      box-shadow: var(--shadow-md);
+    }
+
+    .palace-cell.center-palace {
+      background: var(--surface-soft);
+    }
+
+    .palace-dir {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .palace-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+      margin: 0.15rem 0;
+    }
+
+    .palace-cell.center-palace .palace-num {
+      color: var(--vermilion);
+    }
+
+    .palace-name {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .palace-annual-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--vermilion-soft);
+      color: var(--vermilion);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.55rem;
+      border-radius: 99px;
+    }
+
+    .badge-jade { background: var(--jade-soft); color: var(--jade); }
+    .badge-vermilion { background: var(--vermilion-soft); color: var(--vermilion); }
+    .badge-neutral { background: var(--surface-soft); color: var(--ink-muted); border: 1px solid var(--gold-line); }
+
+    /* Detail Panel */
+    .detail-box {
+      background: var(--bg-paper);
+      border: 1px solid var(--gold-line);
+      border-radius: 8px;
+      padding: 1.25rem;
+    }
+
+    .detail-box h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.85rem;
+    }
+
+    /* Element Bars */
+    .el-bars {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.6rem;
+      margin-top: 0.75rem;
+    }
+
+    @media (max-width: 540px) {
+      .el-bars { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .el-bar-item {
+      background: var(--bg-paper);
+      border: 1px solid var(--gold-line);
+      border-radius: 6px;
+      padding: 0.65rem;
+      text-align: center;
+    }
+
+    .el-bar-track {
+      height: 6px;
+      background: #E5DED2;
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 0.45rem 0 0.25rem;
+    }
+
+    .el-bar-fill {
+      height: 100%;
+      background: var(--jade);
+      border-radius: 99px;
+    }
+
+    /* 12 Months Grid */
+    .months-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.75rem;
+    }
+
+    .month-card {
+      background: var(--bg-paper);
+      border: 1px solid var(--gold-line);
+      border-radius: 8px;
+      padding: 0.9rem;
+    }
+
+    .month-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.35rem;
+    }
+
+    /* Daily 30-Day Grid */
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    .day-card {
+      background: var(--bg-paper);
+      border: 1px solid var(--gold-line);
+      border-radius: 8px;
+      padding: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .day-card:hover, .day-card.active {
+      border-color: var(--vermilion);
+      background: #FFFFFF;
+    }
+
+    /* He Pan Score Box */
+    .compat-hero {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      background: var(--surface-soft);
+      border: 1px solid var(--gold-line);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .score-circle {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 4px solid var(--vermilion);
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .score-circle strong {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.9rem;
+      line-height: 1;
+      color: var(--vermilion);
+    }
+
+    .score-circle span {
+      font-size: 0.65rem;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Ba Zhai Grid */
+    .bazhai-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 600px) { .bazhai-grid { grid-template-columns: 1fr; } }
+
+    .dir-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-top: 0.5rem;
+    }
+
+    .dir-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0.7rem;
+      background: var(--bg-paper);
+      border: 1px solid var(--gold-line);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    /* Toast Notification (No alert/confirm) */
+    #toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .toast {
+      background: var(--ink);
+      color: var(--bg-paper);
+      padding: 0.7rem 1.15rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow-md);
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Modal (Donasi) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 42, 41, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-paper);
+      border: 1px solid var(--gold-line);
+      border-radius: 12px;
+      max-width: 460px;
+      width: 100%;
+      padding: 1.75rem;
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: transparent;
+      border: none;
+      font-size: 1.35rem;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    /* Footer */
+    .app-footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--gold-line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    /* Hide pages */
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+
+    /* =====================================================================
+       SAMPUL OPSI C (KLASIK VERMILION) & MEDIA PRINT STYLES
+       ===================================================================== */
+    .print-cover {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+
+      body {
+        background: #FFFFFF !important;
+        color: #2C2A29 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      #navagong-opening {
+        display: none !important;
+      }
+
+      .app-wrapper {
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+
+      .no-print,
+      .app-header,
+      .nav-tabs,
+      .toolbar,
+      .profile-manager-card,
+      .app-footer,
+      .modal-backdrop,
+      #toast-container {
+        display: none !important;
+      }
+
+      /* Tampilkan Sampul Opsi C Khusus saat Cetak */
+      .print-cover {
+        display: flex !important;
+        flex-direction: column;
+        width: 100%;
+        height: 265mm;
+        border: 1px solid var(--gold-line);
+        page-break-after: always;
+        break-after: page;
+        overflow: hidden;
+      }
+
+      .cover-c-top {
+        background: #A63429 !important;
+        color: #F9F7F2 !important;
+        height: 54%;
+        padding: 28mm 20mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .cover-c-bottom {
+        background: #F9F7F2 !important;
+        color: #2C2A29 !important;
+        height: 46%;
+        padding: 20mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .card {
+        border: 1px solid #D4C8B8;
+        box-shadow: none !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+        margin-bottom: 14px;
+      }
+
+      body.printing-hepan #page-profil,
+      body.printing-hepan #page-harian {
+        display: none !important;
+      }
+      body.printing-hepan #page-hepan {
+        display: block !important;
+      }
+
+      body.printing-profil #page-hepan,
+      body.printing-profil #page-harian {
+        display: none !important;
+      }
+      body.printing-profil #page-profil {
+        display: block !important;
+      }
+      body.printing-profil.mode-lengkap #section-12-bulan {
+        display: block !important;
+      }
+      body.printing-profil.mode-ringkas #section-12-bulan {
+        display: none !important;
+      }
+    }
+
+    /* Mobile Responsive Overrides */
+    @media (max-width: 640px) {
+      .app-wrapper { padding: 1rem 0.75rem 3rem; }
+      .app-header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+      .header-actions { width: 100%; }
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .segmented { width: 100%; }
+      .segmented button { flex: 1; text-align: center; }
+      .card { padding: 1rem; }
+      .loshu-grid { gap: 6px; }
+      .palace-cell { padding: 0.6rem 0.25rem; min-height: 92px; }
+      .palace-num { font-size: 1.4rem; }
+      .palace-name { font-size: 0.66rem; }
+      .months-grid, .days-grid { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+      .compat-hero { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body class="mode-ringkas printing-profil opening-active">
+
+  <!-- ==================== AUDIO LATAR (OTOMATIS, LOOP, TANPA TOMBOL OFF) ==================== -->
+  <audio id="bgMusic" src="navagong-opening.mp3" loop preload="auto" playsinline></audio>
+
+  <!-- ==================== HALAMAN OPENING HTML5 ==================== -->
+  <div id="navagong-opening" role="dialog" aria-modal="true" aria-label="Pembuka NavaGong">
+    <div class="opening-inner">
+      <!-- Logo SVG Stempel Kisi 3x3 Beranimasi -->
+      <div class="opening-logo-wrap">
+        <svg viewBox="0 0 64 64" width="100%" height="100%" aria-label="Logo NavaGong">
+          <rect class="opening-seal-bg" x="2" y="2" width="60" height="60" rx="10"/>
+          <rect class="opening-seal-border" x="2" y="2" width="60" height="60" rx="10"/>
+          <line class="opening-grid-line l1" x1="23" y1="11" x2="23" y2="53"/>
+          <line class="opening-grid-line l2" x1="41" y1="11" x2="41" y2="53"/>
+          <line class="opening-grid-line l3" x1="11" y1="23" x2="53" y2="23"/>
+          <line class="opening-grid-line l4" x1="11" y1="41" x2="53" y2="41"/>
+          <circle class="opening-center-dot" cx="32" cy="32" r="5"/>
+        </svg>
+      </div>
+
+      <div class="opening-hanzi">九宮命理</div>
+      <h1 class="opening-title">NavaGong</h1>
+      <p class="opening-subtitle">Peta Sembilan Istana • Panduan Harmoni Hidup</p>
+
+      <button type="button" id="btnStartApp" class="opening-start-btn" onclick="enterNavaGong()">
+        <span>Mulai Analisis</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== APLIKASI UTAMA NAVAGONG ==================== -->
+  <div class="app-wrapper">
+    <!-- ==================== HEADER ==================== -->
+    <header class="app-header">
+      <div class="brand">
+        <svg width="42" height="42" viewBox="0 0 64 64" fill="none" aria-label="Logo NavaGong" style="flex-shrink:0;">
+          <rect x="2" y="2" width="60" height="60" rx="10" fill="#A63429"/>
+          <line x1="23" y1="11" x2="23" y2="53" stroke="#F9F7F2" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="41" y1="11" x2="41" y2="53" stroke="#F9F7F2" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="11" y1="23" x2="53" y2="23" stroke="#F9F7F2" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="11" y1="41" x2="53" y2="41" stroke="#F9F7F2" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="32" cy="32" r="4.8" fill="#F9F7F2"/>
+        </svg>
+        <div>
+          <h1>NavaGong</h1>
+          <p>九宮命理 • Peta Sembilan Istana</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-sm" onclick="openDonateModal()">
+          <span>♥</span> Dukung (Saweria)
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== SAMPUL CETAK PDF (OPSI C: KLASIK VERMILION) ==================== -->
+    <div id="print-cover" class="print-cover">
+      <div class="cover-c-top">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.85rem; letter-spacing:0.18em; text-transform:uppercase; opacity:0.9;">Laporan Analisis</span>
+          <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+            <rect x="2" y="2" width="60" height="60" rx="10" stroke="#F9F7F2" stroke-width="2.5"/>
+            <line x1="23" y1="11" x2="23" y2="53" stroke="#F9F7F2" stroke-width="2" stroke-linecap="round"/>
+            <line x1="41" y1="11" x2="41" y2="53" stroke="#F9F7F2" stroke-width="2" stroke-linecap="round"/>
+            <line x1="11" y1="23" x2="53" y2="23" stroke="#F9F7F2" stroke-width="2" stroke-linecap="round"/>
+            <line x1="11" y1="41" x2="53" y2="41" stroke="#F9F7F2" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="32" cy="32" r="4.5" fill="#F9F7F2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="hanzi" style="font-size:1.45rem; letter-spacing:0.35em; margin-bottom:0.75rem; opacity:0.92;">九宮命理</div>
+          <div id="cover-title" class="serif" style="font-size:3rem; font-weight:700; line-height:1.1;">NavaGong</div>
+          <p style="margin-top:0.5rem; font-size:0.95rem; opacity:0.9;">Peta Kehidupan Sembilan Istana</p>
+        </div>
+      </div>
+      <div class="cover-c-bottom">
+        <div>
+          <div id="cover-owner-label" style="font-size:0.78rem; color:#6E6A66; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.4rem;">Pemilik Bagan</div>
+          <div id="cover-owner-name" class="serif" style="font-size:1.9rem; font-weight:700;">—</div>
+          <div id="cover-owner-meta" style="font-size:0.95rem; color:#6E6A66; margin-top:0.35rem;">—</div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #D4C8B8; padding-top:1rem;">
+          <span id="cover-mode-text" style="font-size:0.85rem; color:#6E6A66;">Mode Laporan: <strong>Ringkas</strong></span>
+          <span id="cover-year-text" style="font-size:0.85rem; color:#A63429; font-weight:600;">Lo Shu 3×3</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== NAVIGASI UTAMA ==================== -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="profil" onclick="switchTab('profil')">Profil Pribadi & Tahunan</button>
+      <button class="nav-tab" data-tab="harian" onclick="switchTab('harian')">Kalender Energi Harian (30 Hari)</button>
+      <button class="nav-tab" data-tab="hepan" onclick="switchTab('hepan')">Kecocokan Dua Orang (He Pan / 合盤)</button>
+    </nav>
+
+    <!-- ==================== MANAJEMEN PROFIL LOKAL ==================== -->
+    <section class="card profile-manager-card">
+      <div class="card-header">
+        <div class="card-title">Data Kelahiran & Profil Tersimpan</div>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="exportAllData()">Ekspor JSON</button>
+          <label class="btn btn-sm" style="margin:0;">
+            Impor JSON
+            <input type="file" id="importFileInput" accept=".json" style="display:none;" onchange="importAllData(event)">
+          </label>
+        </div>
+      </div>
+
+      <form id="profileForm" class="form-grid" onsubmit="handleSaveProfile(event)">
+        <div class="form-group">
+          <label for="inputName">Nama Lengkap</label>
+          <input type="text" id="inputName" class="form-control" placeholder="Contoh: Budi Santoso" required>
+        </div>
+        <div class="form-group">
+          <label for="inputBirthDate">Tanggal Lahir</label>
+          <input type="date" id="inputBirthDate" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="inputGender">Jenis Kelamin</label>
+          <select id="inputGender" class="form-control">
+            <option value="male">Pria</option>
+            <option value="female">Wanita</option>
+          </select>
+        </div>
+        <div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Simpan & Analisis</button>
+        </div>
+      </form>
+
+      <div id="profileChipsBar" class="profile-bar"></div>
+    </section>
+
+    <!-- ==================== HALAMAN 1: PROFIL PRIBADI ==================== -->
+    <section id="page-profil" class="page-section active">
+      <div class="toolbar">
+        <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+          <div class="segmented" role="group" aria-label="Pilih Mode Tampilan">
+            <button id="btnModeRingkas" class="active" onclick="setMode('ringkas')">Mode Ringkas</button>
+            <button id="btnModeLengkap" onclick="setMode('lengkap')">Mode Lengkap</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.45rem;">
+            <label for="yearSelect" style="font-size:0.8rem; font-weight:600; color:var(--ink-muted);">Tahun Analisis:</label>
+            <select id="yearSelect" class="form-control" style="width:auto; padding:0.35rem 0.65rem; font-size:0.85rem;" onchange="handleYearChange(this.value)"></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="printReport('profil')">Cetak Laporan PDF</button>
+      </div>
+
+      <div id="yearLockNote" style="font-size:0.78rem; color:var(--ink-muted); margin:-0.75rem 0 1rem 0.25rem;">
+        *Tahun lampau, tahun berjalan, dan maksimal 1 tahun ke depan terbuka. Tahun setelah itu <em>terbuka mulai tahun depan</em>.
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Ringkasan Profil Kelahiran</div>
+          <span id="profileSummaryBadge" class="badge badge-vermilion">—</span>
+        </div>
+        <div id="profileSummaryContent"></div>
+
+        <div style="margin-top:1.25rem; padding-top:1.1rem; border-top:1px solid var(--gold-line);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <strong style="font-size:0.9rem;">Keseimbangan Lima Elemen <span class="advanced-inline hanzi" style="color:var(--vermilion);">(五行 / Wu Xing)</span></strong>
+            <span id="elementBalanceTip" style="font-size:0.8rem; color:var(--jade); font-weight:600;"></span>
+          </div>
+          <div id="elementBarsContainer" class="el-bars"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Peta Sembilan Istana (Lo Shu 3×3)</div>
+          <span style="font-size:0.8rem; color:var(--ink-muted);">Klik kotak istana untuk melihat detail</span>
+        </div>
+
+        <div class="loshu-workspace">
+          <div>
+            <div id="loshuGrid" class="loshu-grid"></div>
+            <p style="font-size:0.75rem; color:var(--ink-muted); text-align:center; margin-top:0.65rem;">
+              Angka besar: <strong>Bintang Lahir / Istana</strong> • Lencana merah: <strong>Bintang Tahunan (<span id="labelAnnualYear"></span>)</strong>
+            </p>
+          </div>
+          <div id="palaceDetailBox" class="detail-box"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Momentum Tahunan (<span id="annualCardYear"></span>) <span class="advanced-inline hanzi" style="color:var(--vermilion); font-size:0.95rem;">流年 / Liu Nian</span></div>
+          <span id="annualCenterBadge" class="badge badge-jade">—</span>
+        </div>
+        <div id="annualAnalysisContent"></div>
+      </div>
+
+      <div class="card advanced-only">
+        <div class="card-header">
+          <div class="card-title">Arah Keberuntungan & Pola Istana <span class="hanzi" style="color:var(--vermilion); font-size:0.95rem;">八宅 / Ba Zhai</span></div>
+          <span id="baZhaiGroupBadge" class="badge badge-neutral">—</span>
+        </div>
+        <div class="bazhai-grid">
+          <div>
+            <strong style="font-size:0.88rem; color:var(--jade);">4 Arah Menguntungkan</strong>
+            <ul id="auspiciousDirs" class="dir-list"></ul>
+          </div>
+          <div>
+            <strong style="font-size:0.88rem; color:var(--vermilion);">4 Arah Perlu Dihindari / Diredam</strong>
+            <ul id="inauspiciousDirs" class="dir-list"></ul>
+          </div>
+        </div>
+        <div id="loShuPatternsBox" style="margin-top:1.25rem; padding-top:1rem; border-top:1px dashed var(--gold-line);"></div>
+      </div>
+
+      <div id="section-12-bulan" class="card">
+        <div class="card-header">
+          <div class="card-title">Ringkasan Energi 12 Bulan (<span id="monthlyYearLabel"></span>) <span class="advanced-inline hanzi" style="color:var(--vermilion); font-size:0.95rem;">流月 / Liu Yue</span></div>
+          <span class="badge badge-neutral">12 Bulan Solar</span>
+        </div>
+        <div id="twelveMonthsGrid" class="months-grid"></div>
+      </div>
+
+      <div class="card no-print">
+        <div class="card-header">
+          <div class="card-title">Catatan Refleksi Tahunan (<span id="noteYearLabel"></span>)</div>
+          <span id="annualNoteSavedStatus" style="font-size:0.78rem; color:var(--jade);">Tersimpan otomatis di browser</span>
+        </div>
+        <textarea id="annualNoteTextarea" class="form-control" placeholder="Tuliskan target, kejadian penting, atau refleksi Anda pada tahun ini..." oninput="saveAnnualNote()"></textarea>
+      </div>
+    </section>
+
+    <!-- ==================== HALAMAN 2: KALENDER ENERGI HARIAN (30 HARI) ==================== -->
+    <section id="page-harian" class="page-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Kalender Energi Harian <span class="advanced-inline hanzi" style="color:var(--vermilion); font-size:0.95rem;">流日 / Liu Ri</span></div>
+          <span class="badge badge-jade">Jendela 30 Hari ke Depan</span>
+        </div>
+        <p style="font-size:0.88rem; color:var(--ink-muted); margin-bottom:1rem;">
+          Kalender Energi Harian terbuka untuk <strong>30 hari ke depan</strong> dari hari ini agar fokus dan relevan untuk panduan praktis sehari-hari. Klik salah satu tanggal untuk melihat <strong>Trik Harian</strong> dan menulis catatan refleksi.
+        </p>
+
+        <div id="selectedDayCard" class="detail-box" style="margin-bottom:1.25rem; border-color:var(--vermilion);"></div>
+        <div id="daily30Grid" class="days-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== HALAMAN 3: KECOCOKAN DUA ORANG (HE PAN) ==================== -->
+    <section id="page-hepan" class="page-section">
+      <div class="toolbar">
+        <strong style="font-size:0.92rem;">Analisis Kecocokan Dua Orang <span class="hanzi" style="color:var(--vermilion);">(合盤 / He Pan)</span></strong>
+        <button class="btn btn-primary" onclick="printReport('hepan')">Cetak Laporan Kecocokan PDF</button>
+      </div>
+
+      <div class="card">
+        <div class="form-grid" style="margin-bottom:1.25rem;">
+          <div class="form-group">
+            <label for="hepanSelectA">Orang Pertama</label>
+            <select id="hepanSelectA" class="form-control" onchange="renderHePan()"></select>
+          </div>
+          <div class="form-group">
+            <label for="hepanSelectB">Orang Kedua</label>
+            <select id="hepanSelectB" class="form-control" onchange="renderHePan()"></select>
+          </div>
+        </div>
+
+        <div id="hepanResultContainer"></div>
+      </div>
+    </section>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="app-footer">
+      <div>
+        <strong>NavaGong (九宮命理)</strong> — Aplikasi web mandiri 100% lokal (tanpa server eksternal).
+      </div>
+      <div style="display:flex; gap:0.75rem; align-items:center;">
+        <button class="btn btn-sm" onclick="openDonateModal()">♥ Dukung via Saweria</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== MODAL DONASI SAWERIA ==================== -->
+  <div id="donateModal" class="modal-backdrop" onclick="if(event.target === this) closeDonateModal()">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeDonateModal()" aria-label="Tutup">&times;</button>
+      <div style="display:flex; align-items:center; gap:0.65rem; margin-bottom:0.75rem;">
+        <svg width="36" height="36" viewBox="0 0 64 64" fill="none" style="flex-shrink:0;">
+          <rect x="2" y="2" width="60" height="60" rx="10" fill="#A63429"/>
+          <line x1="23" y1="11" x2="23" y2="53" stroke="#F9F7F2" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="41" y1="11" x2="41" y2="53" stroke="#F9F7F2" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="11" y1="23" x2="53" y2="23" stroke="#F9F7F2" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="11" y1="41" x2="53" y2="41" stroke="#F9F7F2" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="32" cy="32" r="5" fill="#F9F7F2"/>
+        </svg>
+        <div>
+          <h3 class="serif" style="font-size:1.35rem;">Dukung NavaGong</h3>
+          <p style="font-size:0.78rem; color:var(--ink-muted);">Apresiasi untuk pengembangan berkelanjutan</p>
+        </div>
+      </div>
+      <p id="donateMessage" style="font-size:0.9rem; color:var(--ink-muted); margin-bottom:1.1rem;"></p>
+      <div id="donateLinksContainer" style="display:flex; flex-direction:column; gap:0.6rem; margin-bottom:1rem;"></div>
+      <div id="qrisBox" style="text-align:center; padding:0.75rem; background:#fff; border:1px dashed var(--gold-line); border-radius:8px; display:none;">
+        <img id="qrisImage" src="" alt="QRIS Donasi" style="max-width:200px; height:auto; border-radius:6px;">
+        <p style="font-size:0.75rem; color:var(--ink-muted); margin-top:0.35rem;">Pindai QRIS untuk mendukung</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast-container"></div>
+
+  <script>
+    /* =====================================================================
+       KONTROL OPENING & PEMUTAR MUSIK OTOMATIS (TANPA TOMBOL OFF)
+       ===================================================================== */
+    const bgMusic = document.getElementById("bgMusic");
+    let musicStarted = false;
+
+    function tryStartMusic() {
+      if (!bgMusic || musicStarted) return;
+      bgMusic.volume = 0.45; // Volume nyaman dan lembut (45%)
+      const playPromise = bgMusic.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            musicStarted = true;
+          })
+          .catch(() => {
+            // Browser memblokir autoplay sebelum interaksi pengguna;
+            // akan otomatis dicoba lagi saat layar disentuh/diklik atau tombol ditekan.
+          });
+      }
+    }
+
+    // Coba putar saat halaman pertama kali dibuka
+    window.addEventListener("load", tryStartMusic);
+
+    // Fallback: putar musik pada sentuhan/klik pertama di mana saja
+    document.addEventListener("pointerdown", tryStartMusic, { once: true });
+    document.addEventListener("touchstart", tryStartMusic, { once: true });
+
+    // Fungsi saat tombol "Mulai Analisis" ditekan
+    function enterNavaGong() {
+      tryStartMusic();
+      const openingEl = document.getElementById("navagong-opening");
+      openingEl.classList.add("is-closing");
+      document.body.classList.remove("opening-active");
+      setTimeout(() => {
+        openingEl.classList.add("is-hidden");
+      }, 900);
+    }
+
+    /* =====================================================================
+       KONFIGURASI DONASI (MUDAH DIUBAH OLEH PEMILIK APLIKASI)
+       ===================================================================== */
+    const DONATION_CONFIG = {
+      message: "NavaGong gratis, bebas iklan, dan berjalan 100% di perangkat Anda. Jika laporan dan analisis ini bermanfaat, Anda dapat mendukung pengembangan fitur berikutnya melalui Saweria:",
+      saweriaUrl: "https://saweria.co/username-anda",
+      qrisImageUrl: ""
+    };
+
+    /* =====================================================================
+       KAMUS DATA INTERNAL JIU GONG MING LI (100% RULE-BASED)
+       ===================================================================== */
+    const ELEMENTS = {
+      Kayu:  { hanzi: "木", pinyin: "Mù", color: "#4A6B5D", colorName: "Hijau / Teal", generates: "Api", controls: "Tanah" },
+      Api:   { hanzi: "火", pinyin: "Huǒ", color: "#A63429", colorName: "Merah / Terakota", generates: "Tanah", controls: "Logam" },
+      Tanah: { hanzi: "土", pinyin: "Tǔ", color: "#9C7B4F", colorName: "Krem / Cokelat Tanah", generates: "Logam", controls: "Air" },
+      Logam: { hanzi: "金", pinyin: "Jīn", color: "#6E6A66", colorName: "Putih / Perak / Emas", generates: "Air", controls: "Kayu" },
+      Air:   { hanzi: "水", pinyin: "Shuǐ", color: "#2C4C66", colorName: "Biru Tua / Hitam", generates: "Kayu", controls: "Api" }
+    };
+
+    const STARS = {
+      1: {
+        num: 1, name: "Air Putih", hanzi: "一白貪狼", pinyin: "Yī Bái Tān Láng",
+        element: "Air", group: "Timur",
+        traits: "Fleksibel, komunikatif, diplomatis, dan intuitif. Mudah beradaptasi dengan situasi baru serta punya daya tarik sosial yang alami.",
+        strength: "Kecerdasan emosional tinggi, pandai membangun relasi, dan mampu menyelesaikan masalah secara tenang.",
+        challenge: "Rentan bimbang atau terlalu memendam perasaan saat menghadapi tekanan berkepanjangan.",
+        dailyFocus: "Komunikasi, negosiasi, membangun jaringan, dan pekerjaan kreatif.",
+        dailyAvoid: "Menunda keputusan penting atau terlalu terbawa emosi orang lain.",
+        wearColor: "Biru gelap, abu-abu, atau putih bersih"
+      },
+      2: {
+        num: 2, name: "Tanah Hitam", hanzi: "二黑巨門", pinyin: "Èr Hēi Jù Mén",
+        element: "Tanah", group: "Barat",
+        traits: "Tekun, perhatian, sabar, dan sangat menghargai rasa aman. Tipe penggerak di balik layar yang dapat diandalkan.",
+        strength: "Konsistensi luar biasa, empati tinggi, serta piawai merawat detail dan menjaga harmoni tim.",
+        challenge: "Cenderung khawatir berlebihan atau lambat bergerak ketika perlu mengambil risiko cepat.",
+        dailyFocus: "Merapikan rencana, merawat hubungan keluarga, evaluasi keuangan.",
+        dailyAvoid: "Memaksakan fisik secara berlebihan atau mengabaikan waktu istirahat.",
+        wearColor: "Krem, beige, putih tulang, atau cokelat lembut"
+      },
+      3: {
+        num: 3, name: "Kayu Giok", hanzi: "三碧祿存", pinyin: "Sān Bì Lù Cún",
+        element: "Kayu", group: "Timur",
+        traits: "Progresif, energik, berani memulai, dan terus terang. Menyukai tantangan baru dan bergerak cepat.",
+        strength: "Inisiatif kuat, daya juang tinggi, dan semangat belajar yang cepat bertumbuh.",
+        challenge: "Mudah terpancing emosi atau berbicara terlalu blak-blakan saat tidak sabar.",
+        dailyFocus: "Memulai proyek baru, olahraga, presentasi ide, dan eksekusi cepat.",
+        dailyAvoid: "Perdebatan yang tidak perlu dan keputusan tergesa-gesa.",
+        wearColor: "Hijau jade, olive, atau aksen biru lembut"
+      },
+      4: {
+        num: 4, name: "Kayu Hijau", hanzi: "四綠文曲", pinyin: "Sì Lǜ Wén Qǔ",
+        element: "Kayu", group: "Timur",
+        traits: "Kreatif, romantis, pencinta pengetahuan, dan berwawasan luas. Unggul dalam bidang tulisan, seni, dan strategi.",
+        strength: "Kemampuan riset mendalam, selera estetika baik, serta pembawaan yang menyenangkan.",
+        challenge: "Kadang kurang tegas atau mudah teralihkan oleh terlalu banyak ide sekaligus.",
+        dailyFocus: "Belajar hal baru, menulis, desain, riset, dan diskusi strategis.",
+        dailyAvoid: "Mengerjakan terlalu banyak hal bersamaan tanpa menyelesaikan satu pun.",
+        wearColor: "Hijau sage, hijau muda, atau biru laut"
+      },
+      5: {
+        num: 5, name: "Tanah Kuning", hanzi: "五黃廉貞", pinyin: "Wǔ Huáng Lián Zhēn",
+        element: "Tanah", group: "Pusat",
+        traits: "Berpengaruh, karismatik, visioner, dan punya jiwa kepemimpinan alami. Selalu menjadi pusat perhatian di lingkungannya.",
+        strength: "Ketegasan sikap, daya tahan mental kuat, dan kemampuan mengorganisasi hal berskala besar.",
+        challenge: "Bisa terasa dominan atau keras kepala jika tidak memberi ruang bagi sudut pandang lain.",
+        dailyFocus: "Evaluasi diri, menjaga stabilitas, pekerjaan rutin yang tenang.",
+        dailyAvoid: "Konfrontasi langsung, perubahan besar yang mendadak, dan spekulasi tinggi.",
+        wearColor: "Putih, perak, abu-abu terang, atau warna tanah kalem"
+      },
+      6: {
+        num: 6, name: "Logam Putih", hanzi: "六白武曲", pinyin: "Liù Bái Wǔ Qū",
+        element: "Logam", group: "Barat",
+        traits: "Disiplin, tegas, terstruktur, dan berorientasi pada pencapaian. Menjunjung tinggi integritas dan tanggung jawab.",
+        strength: "Kepemimpinan yang jelas, manajemen waktu rapi, dan keberanian mengambil keputusan berat.",
+        challenge: "Cenderung perfeksionis atau terlalu kaku terhadap diri sendiri dan orang terdekat.",
+        dailyFocus: "Menyelesaikan tugas prioritas, urusan karier, dan berkonsultasi dengan mentor.",
+        dailyAvoid: "Sikap terlalu kritis atau memendam stres tanpa bercerita.",
+        wearColor: "Putih, krem keemasan, atau abu-abu metalik"
+      },
+      7: {
+        num: 7, name: "Logam Merah", hanzi: "七赤破軍", pinyin: "Qī Chì Pò Jūn",
+        element: "Logam", group: "Barat",
+        traits: "Ekspresif, persuasif, ceria, dan pandai membaca peluang. Memiliki bakat komunikasi yang memikat.",
+        strength: "Kemampuan negosiasi, pesona sosial tinggi, serta kecepatan melihat celah kreatif.",
+        challenge: "Ucapan tajam saat tersinggung atau kecenderungan boros ketika suasana hati naik turun.",
+        dailyFocus: "Pemasaran, berbicara di depan umum, kolaborasi kreatif, dan bersosialisasi.",
+        dailyAvoid: "Gosip, salah paham komunikasi, dan belanja impulsif.",
+        wearColor: "Biru navy, hitam elegan, atau putih"
+      },
+      8: {
+        num: 8, name: "Tanah Putih", hanzi: "八白左輔", pinyin: "Bā Bái Zuǒ Fǔ",
+        element: "Tanah", group: "Barat",
+        traits: "Stabil, ambisius secara tenang, pekerja keras, dan penuh perhitungan. Berfokus pada hasil jangka panjang.",
+        strength: "Kemandirian tinggi, konsistensi finansial, dan ketenangan saat menghadapi badai masalah.",
+        challenge: "Kadang sulit meminta bantuan orang lain atau terlalu kaku dalam mempertahankan zona nyaman.",
+        dailyFocus: "Perencanaan finansial, pengembangan aset, dan refleksi jangka panjang.",
+        dailyAvoid: "Keras kepala menolak masukan yang sebenarnya membangun.",
+        wearColor: "Cokelat hangat, krem, terakota lembut, atau kuning oker"
+      },
+      9: {
+        num: 9, name: "Api Ungu", hanzi: "九紫右弼", pinyin: "Jiǔ Zǐ Yòu Bì",
+        element: "Api", group: "Timur",
+        traits: "Inspiratif, hangat, antusias, dan ekspresif. Membawa energi kegembiraan serta dorongan besar untuk maju.",
+        strength: "Visi besar, karisma panggung, dan kemampuan memotivasi orang di sekitarnya.",
+        challenge: "Energi cepat naik namun bisa cepat lelah; rentan terburu-buru tanpa mengecek detail.",
+        dailyFocus: "Branding diri, merayakan pencapaian, acara sosial, dan memperluas visibilitas.",
+        dailyAvoid: "Terlalu mengandalkan pujian sesaat atau bekerja tanpa jeda istirahat.",
+        wearColor: "Merah marun lembut, terakota, atau hijau untuk penyeimbang"
+      }
+    };
+
+    const PALACE_LAYOUT = [
+      { key: "SE", dir: "Tenggara", hanzi: "巽", name: "Kemakmuran", baseNum: 4, element: "Kayu", desc: "Menggambarkan arus kelimpahan, pertumbuhan finansial, peluang usaha, dan kelancaran rezeki." },
+      { key: "S",  dir: "Selatan",  hanzi: "離", name: "Reputasi",   baseNum: 9, element: "Api",  desc: "Berkaitan dengan pengakuan publik, citra diri, ekspresi kreatif, dan kejelasan arah hidup." },
+      { key: "SW", dir: "Barat Daya", hanzi: "坤", name: "Relasi",   baseNum: 2, element: "Tanah", desc: "Mewakili kemitraan, kehidupan asmara, kesabaran dalam hubungan, serta dukungan keluarga besar." },
+      { key: "E",  dir: "Timur",    hanzi: "震", name: "Keluarga",   baseNum: 3, element: "Kayu", desc: "Melambangkan akar kehidupan, hubungan dengan keluarga inti, vitalitas fisik, dan awal baru." },
+      { key: "C",  dir: "Tengah",   hanzi: "中", name: "Pusat Diri", baseNum: 5, element: "Tanah", desc: "Inti karakter Anda (Ming Gua), titik keseimbangan batin, serta poros kesehatan seluruh aspek hidup." },
+      { key: "W",  dir: "Barat",    hanzi: "兌", name: "Karya",      baseNum: 7, element: "Logam", desc: "Menunjukkan hasil karya, kreativitas, kegembiraan hidup, dan hubungan dengan anak/generasi muda." },
+      { key: "NE", dir: "Timur Laut", hanzi: "艮", name: "Wawasan",  baseNum: 8, element: "Tanah", desc: "Berhubungan dengan kebijaksanaan batin, pembelajaran mendalam, ketenangan pikiran, dan keterampilan." },
+      { key: "N",  dir: "Utara",    hanzi: "坎", name: "Karier",     baseNum: 1, element: "Air",  desc: "Merefleksikan perjalanan karier, tujuan profesi, arus kesempatan kerja, dan daya tahan menghadapi arus hidup." },
+      { key: "NW", dir: "Barat Laut", hanzi: "乾", name: "Mentor",   baseNum: 6, element: "Logam", desc: "Menggambarkan sosok pembimbing, jejaring profesional, bantuan dari orang tepat, dan perjalanan jauh." }
+    ];
+
+    const BAZHAI_DIRECTIONS = {
+      Timur: {
+        groupName: "Kelompok Timur (Dong Si Ming / 東四命)",
+        good: [
+          { dir: "Utara", label: "Karier & Pertumbuhan" },
+          { dir: "Timur", label: "Vitalitas & Kesehatan" },
+          { dir: "Tenggara", label: "Kemakmuran & Arus Baik" },
+          { dir: "Selatan", label: "Harmoni & Hubungan" }
+        ],
+        bad: [
+          { dir: "Barat", label: "Energi Kurang Selaras" },
+          { dir: "Barat Laut", label: "Potensi Gesekan" },
+          { dir: "Barat Daya", label: "Beban Pikiran" },
+          { dir: "Timur Laut", label: "Hambatan Ringan" }
+        ]
+      },
+      Barat: {
+        groupName: "Kelompok Barat (Xi Si Ming / 西四命)",
+        good: [
+          { dir: "Barat", label: "Karya & Dukungan" },
+          { dir: "Barat Laut", label: "Mentor & Wibawa" },
+          { dir: "Barat Daya", label: "Relasi & Stabilitas" },
+          { dir: "Timur Laut", label: "Ketenangan & Wawasan" }
+        ],
+        bad: [
+          { dir: "Utara", label: "Energi Kurang Selaras" },
+          { dir: "Timur", label: "Potensi Gesekan" },
+          { dir: "Tenggara", label: "Beban Pikiran" },
+          { dir: "Selatan", label: "Hambatan Ringan" }
+        ]
+      }
+    };
+
+    const MONTH_NAMES = [
+      "Februari (Harimau)", "Maret (Kelinci)", "April (Naga)", "Mei (Ular)",
+      "Juni (Kuda)", "Juli (Kambing)", "Agustus (Monyet)", "September (Ayam)",
+      "Oktober (Anjing)", "November (Babi)", "Desember (Tikus)", "Januari+ (Kerbau)"
+    ];
+
+    /* =====================================================================
+       STATE & PENYIMPANAN LOKAL (localStorage)
+       ===================================================================== */
+    const STORAGE_KEY = "jiugong_mingli_state_v1";
+    const NOW = new Date();
+    const CURRENT_YEAR = NOW.getFullYear();
+    const MAX_ALLOWED_YEAR = CURRENT_YEAR + 1;
+
+    let state = {
+      profiles: [],
+      activeProfileId: null,
+      mode: "ringkas",
+      selectedYear: CURRENT_YEAR,
+      selectedPalaceKey: "C",
+      selectedDailyOffset: 0,
+      annualNotes: {},
+      dailyNotes: {}
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        console.warn("Gagal membaca localStorage:", e);
+      }
+
+      if (!state.profiles || state.profiles.length === 0) {
+        const demoId = "demo-1";
+        state.profiles = [
+          { id: demoId, name: "Pengguna Contoh", birthDate: "1998-04-29", gender: "male" }
+        ];
+        state.activeProfileId = demoId;
+      }
+
+      if (!state.profiles.some(p => p.id === state.activeProfileId)) {
+        state.activeProfileId = state.profiles[0].id;
+      }
+
+      if (state.selectedYear > MAX_ALLOWED_YEAR) {
+        state.selectedYear = CURRENT_YEAR;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Gagal menyimpan localStorage:", e);
+      }
+    }
+
+    /* =====================================================================
+       MESIN PERHITUNGAN JIU GONG MING LI (CLIENT-SIDE)
+       ===================================================================== */
+    function reduceToSingleDigit(n) {
+      let x = Math.abs(n);
+      while (x > 9) {
+        x = String(x).split("").reduce((a, b) => a + Number(b), 0);
+      }
+      return x === 0 ? 9 : x;
+    }
+
+    function getSolarYear(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      if (m < 2 || (m === 2 && d < 4)) {
+        return y - 1;
+      }
+      return y;
+    }
+
+    function calculateMingGua(birthDate, gender) {
+      const solarYear = getSolarYear(birthDate);
+      const digitSum = reduceToSingleDigit(solarYear);
+      let kua;
+      if (gender === "male") {
+        kua = 11 - digitSum;
+      } else {
+        kua = digitSum + 4;
+      }
+      kua = reduceToSingleDigit(kua);
+      const baZhaiKua = kua === 5 ? (gender === "male" ? 2 : 8) : kua;
+      return { kua, baZhaiKua, solarYear };
+    }
+
+    function getAnnualCenterStar(year) {
+      const diff = year - 2024;
+      let star = (3 - diff) % 9;
+      while (star <= 0) star += 9;
+      return star;
+    }
+
+    function distributeFlyingStars(centerStar) {
+      const map = {};
+      PALACE_LAYOUT.forEach(p => {
+        const offset = p.baseNum - 5;
+        let star = (centerStar + offset) % 9;
+        while (star <= 0) star += 9;
+        map[p.key] = star;
+      });
+      return map;
+    }
+
+    function getMonthlyCenterStar(year, monthIndex) {
+      const branch = ((year - 4) % 12 + 12) % 12;
+      let startStar = 8;
+      if ([0, 3, 6, 9].includes(branch)) startStar = 2;
+      else if ([1, 4, 7, 10].includes(branch)) startStar = 5;
+      let star = (startStar - monthIndex) % 9;
+      while (star <= 0) star += 9;
+      return star;
+    }
+
+    function getDailyStar(dateObj) {
+      const epochDays = Math.floor(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) / 86400000);
+      let star = (epochDays % 9) + 1;
+      if (star <= 0) star += 9;
+      return star;
+    }
+
+    function getElementRelation(elA, elB) {
+      if (elA === elB) {
+        return { type: "harmoni", label: "Selaras / Kembar", score: 85, desc: `Sama-sama berelemen ${elA}. Mudah saling memahami ritme satu sama lain, namun perlu variasi agar tidak terasa monoton.` };
+      }
+      if (ELEMENTS[elA].generates === elB) {
+        return { type: "produktif", label: "Produktif (A Mendukung B)", score: 92, desc: `${elA} menghidupi ${elB}. Hubungan terasa mengalir, saling memberi energi, dan sangat mendukung pertumbuhan bersama.` };
+      }
+      if (ELEMENTS[elB].generates === elA) {
+        return { type: "produktif", label: "Produktif (B Mendukung A)", score: 92, desc: `${elB} menghidupi ${elA}. Kehadiran pihak kedua memberi rasa aman, dorongan, dan dukungan alami.` };
+      }
+      if (ELEMENTS[elA].controls === elB) {
+        return { type: "tantangan", label: "Tantangan (A Mengontrol B)", score: 66, desc: `${elA} cenderung mengarahkan atau menekan ${elB}. Memerlukan komunikasi setara dan ruang kompromi yang sehat.` };
+      }
+      return { type: "tantangan", label: "Tantangan (B Mengontrol A)", score: 66, desc: `${elB} cenderung mengarahkan ${elA}. Perbedaan gaya ini bisa jadi kekuatan saling koreksi bila disikapi dengan kepala dingin.` };
+    }
+
+    /* =====================================================================
+       RENDER UI & INTERAKSI
+       ===================================================================== */
+    function getActiveProfile() {
+      return state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0];
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 2800);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".page-section").forEach(sec => {
+        sec.classList.toggle("active", sec.id === "page-" + tabName);
+      });
+      if (tabName === "harian") renderDaily30();
+      if (tabName === "hepan") {
+        populateHePanSelects();
+        renderHePan();
+      }
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.body.classList.remove("mode-ringkas", "mode-lengkap");
+      document.body.classList.add("mode-" + mode);
+      document.getElementById("btnModeRingkas").classList.toggle("active", mode === "ringkas");
+      document.getElementById("btnModeLengkap").classList.toggle("active", mode === "lengkap");
+      saveState();
+      renderAll();
+    }
+
+    function handleSaveProfile(e) {
+      e.preventDefault();
+      const name = document.getElementById("inputName").value.trim();
+      const birthDate = document.getElementById("inputBirthDate").value;
+      const gender = document.getElementById("inputGender").value;
+      if (!name || !birthDate) return;
+
+      const newId = "p-" + Date.now();
+      state.profiles.push({ id: newId, name, birthDate, gender });
+      state.activeProfileId = newId;
+      saveState();
+      renderAll();
+      showToast(`Profil "${name}" berhasil disimpan.`);
+    }
+
+    function selectProfile(id) {
+      state.activeProfileId = id;
+      saveState();
+      renderAll();
+    }
+
+    function deleteProfile(id, event) {
+      event.stopPropagation();
+      if (state.profiles.length <= 1) {
+        showToast("Minimal harus ada 1 profil tersimpan.");
+        return;
+      }
+      state.profiles = state.profiles.filter(p => p.id !== id);
+      if (state.activeProfileId === id) {
+        state.activeProfileId = state.profiles[0].id;
+      }
+      saveState();
+      renderAll();
+      showToast("Profil dihapus.");
+    }
+
+    function populateYearSelect() {
+      const profile = getActiveProfile();
+      const birthYear = getSolarYear(profile.birthDate);
+      const select = document.getElementById("yearSelect");
+      select.innerHTML = "";
+      for (let y = birthYear; y <= MAX_ALLOWED_YEAR + 1; y++) {
+        const opt = document.createElement("option");
+        opt.value = y;
+        if (y > MAX_ALLOWED_YEAR) {
+          opt.disabled = true;
+          opt.textContent = `${y} (Terbuka tahun depan)`;
+        } else if (y === CURRENT_YEAR) {
+          opt.textContent = `${y} (Tahun ini)`;
+        } else if (y === MAX_ALLOWED_YEAR) {
+          opt.textContent = `${y} (Tahun depan)`;
+        } else {
+          opt.textContent = `${y}`;
+        }
+        if (y === state.selectedYear) opt.selected = true;
+        select.appendChild(opt);
+      }
+    }
+
+    function handleYearChange(val) {
+      const y = Number(val);
+      if (y > MAX_ALLOWED_YEAR) return;
+      state.selectedYear = y;
+      saveState();
+      renderAll();
+    }
+
+    function renderProfileChips() {
+      const bar = document.getElementById("profileChipsBar");
+      bar.innerHTML = `<span style="font-size:0.75rem; color:var(--ink-muted); font-weight:600;">Profil Tersimpan:</span>`;
+      state.profiles.forEach(p => {
+        const chip = document.createElement("div");
+        chip.className = "profile-chip" + (p.id === state.activeProfileId ? " active" : "");
+        chip.onclick = () => selectProfile(p.id);
+        chip.innerHTML = `<span>${p.name}</span><span class="del-btn" title="Hapus" onclick="deleteProfile('${p.id}', event)">&times;</span>`;
+        bar.appendChild(chip);
+      });
+    }
+
+    function renderAll() {
+      const profile = getActiveProfile();
+      document.getElementById("inputName").value = profile.name;
+      document.getElementById("inputBirthDate").value = profile.birthDate;
+      document.getElementById("inputGender").value = profile.gender;
+
+      document.body.classList.remove("mode-ringkas", "mode-lengkap");
+      document.body.classList.add("mode-" + state.mode);
+      document.getElementById("btnModeRingkas").classList.toggle("active", state.mode === "ringkas");
+      document.getElementById("btnModeLengkap").classList.toggle("active", state.mode === "lengkap");
+
+      renderProfileChips();
+      populateYearSelect();
+
+      const { kua, baZhaiKua, solarYear } = calculateMingGua(profile.birthDate, profile.gender);
+      const star = STARS[kua];
+      const baZhaiStar = STARS[baZhaiKua];
+      const annualCenter = getAnnualCenterStar(state.selectedYear);
+      const annualMap = distributeFlyingStars(annualCenter);
+
+      document.getElementById("profileSummaryBadge").textContent = `Angka Pusat ${kua} • ${star.element}`;
+      document.getElementById("profileSummaryContent").innerHTML = `
+        <p style="font-size:0.95rem; margin-bottom:0.65rem;">
+          <strong>${profile.name}</strong> (Tahun Solar <strong>${solarYear}</strong>) memiliki Bintang Kelahiran <strong>${star.name}</strong>
+          <span class="advanced-inline hanzi" style="color:var(--vermilion);">(${star.hanzi} / ${star.pinyin})</span> berelemen <strong>${star.element}</strong>.
+        </p>
+        <p style="font-size:0.9rem; color:var(--ink-muted); margin-bottom:0.5rem;">${star.traits}</p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem; margin-top:0.85rem;">
+          <div style="background:var(--bg-paper); padding:0.75rem; border-radius:6px; border:1px solid var(--gold-line);">
+            <strong style="font-size:0.8rem; color:var(--jade);">Kekuatan Utama</strong>
+            <p style="font-size:0.84rem; margin-top:0.2rem;">${star.strength}</p>
+          </div>
+          <div style="background:var(--bg-paper); padding:0.75rem; border-radius:6px; border:1px solid var(--gold-line);">
+            <strong style="font-size:0.8rem; color:var(--vermilion);">Area untuk Diseimbangkan</strong>
+            <p style="font-size:0.84rem; margin-top:0.2rem;">${star.challenge}</p>
+          </div>
+        </div>
+      `;
+
+      const counts = { Kayu: 1, Api: 1, Tanah: 1, Logam: 1, Air: 1 };
+      counts[star.element] += 2;
+      counts[STARS[annualCenter].element] += 1;
+      const elContainer = document.getElementById("elementBarsContainer");
+      elContainer.innerHTML = "";
+      let weakestEl = "Air";
+      let minCount = 99;
+      Object.keys(ELEMENTS).forEach(el => {
+        if (counts[el] < minCount) { minCount = counts[el]; weakestEl = el; }
+        const pct = Math.min(100, (counts[el] / 4) * 100);
+        elContainer.innerHTML += `
+          <div class="el-bar-item">
+            <div style="font-size:0.78rem; font-weight:700;">${el} <span class="advanced-inline hanzi" style="color:var(--ink-muted);">${ELEMENTS[el].hanzi}</span></div>
+            <div class="el-bar-track"><div class="el-bar-fill" style="width:${pct}%; background:${ELEMENTS[el].color};"></div></div>
+            <div style="font-size:0.7rem; color:var(--ink-muted);">Skor ${counts[el]}/4</div>
+          </div>
+        `;
+      });
+      document.getElementById("elementBalanceTip").textContent = `Penyeimbang disarankan: ${weakestEl} (${ELEMENTS[weakestEl].colorName})`;
+
+      document.getElementById("labelAnnualYear").textContent = state.selectedYear;
+      const gridEl = document.getElementById("loshuGrid");
+      gridEl.innerHTML = "";
+      PALACE_LAYOUT.forEach(p => {
+        const isCenter = p.key === "C";
+        const displayNum = isCenter ? kua : p.baseNum;
+        const annualStarNum = annualMap[p.key];
+        const cell = document.createElement("div");
+        cell.className = "palace-cell" + (isCenter ? " center-palace" : "") + (state.selectedPalaceKey === p.key ? " selected" : "");
+        cell.onclick = () => {
+          state.selectedPalaceKey = p.key;
+          renderPalaceDetail(p, displayNum, annualStarNum);
+          document.querySelectorAll(".palace-cell").forEach(c => c.classList.remove("selected"));
+          cell.classList.add("selected");
+        };
+        cell.innerHTML = `
+          <span class="palace-annual-badge" title="Bintang Tahunan ${state.selectedYear}">★${annualStarNum}</span>
+          <span class="palace-dir">${p.dir}</span>
+          <div class="palace-num">${displayNum}</div>
+          <span class="palace-name">${p.name}</span>
+          <span class="advanced-inline hanzi" style="font-size:0.7rem; color:var(--ink-muted); margin-top:2px;">${p.hanzi} • ${p.element}</span>
+        `;
+        gridEl.appendChild(cell);
+      });
+
+      const activePalace = PALACE_LAYOUT.find(p => p.key === state.selectedPalaceKey) || PALACE_LAYOUT[4];
+      const activeBase = activePalace.key === "C" ? kua : activePalace.baseNum;
+      renderPalaceDetail(activePalace, activeBase, annualMap[activePalace.key]);
+
+      const annualStarObj = STARS[annualCenter];
+      const annualRel = getElementRelation(star.element, annualStarObj.element);
+      document.getElementById("annualCardYear").textContent = state.selectedYear;
+      document.getElementById("monthlyYearLabel").textContent = state.selectedYear;
+      document.getElementById("noteYearLabel").textContent = state.selectedYear;
+      document.getElementById("annualCenterBadge").textContent = `Bintang ${annualCenter} (${annualStarObj.element}) • ${annualRel.label}`;
+      document.getElementById("annualAnalysisContent").innerHTML = `
+        <p style="font-size:0.92rem; margin-bottom:0.5rem;">
+          Pada tahun <strong>${state.selectedYear}</strong>, energi pusat didominasi oleh <strong>${annualStarObj.name} (Angka ${annualCenter})</strong>
+          <span class="advanced-inline hanzi" style="color:var(--vermilion);">(${annualStarObj.hanzi})</span> berelemen <strong>${annualStarObj.element}</strong>.
+        </p>
+        <p style="font-size:0.88rem; color:var(--ink-muted); margin-bottom:0.5rem;">${annualRel.desc}</p>
+        <p style="font-size:0.86rem;"><strong>Fokus Utama Tahun Ini:</strong> ${annualStarObj.dailyFocus}</p>
+      `;
+
+      const bz = BAZHAI_DIRECTIONS[baZhaiStar.group] || BAZHAI_DIRECTIONS.Timur;
+      document.getElementById("baZhaiGroupBadge").textContent = bz.groupName;
+      document.getElementById("auspiciousDirs").innerHTML = bz.good.map(d => `<li><strong>${d.dir}</strong><span>${d.label}</span></li>`).join("");
+      document.getElementById("inauspiciousDirs").innerHTML = bz.bad.map(d => `<li><strong>${d.dir}</strong><span>${d.label}</span></li>`).join("");
+      document.getElementById("loShuPatternsBox").innerHTML = `
+        <strong style="font-size:0.88rem;">Pola Interaksi Elemen Pribadi vs. Tahun ${state.selectedYear}</strong>
+        <p style="font-size:0.84rem; color:var(--ink-muted); margin-top:0.3rem;">
+          Arah terbaik untuk meja kerja atau fokus strategis Anda adalah <strong>${bz.good[0].dir}</strong> dan <strong>${bz.good[2].dir}</strong>.
+          Kombinasi elemen kelahiran (${star.element}) dan bintang tahunan (${annualStarObj.element}) menghasilkan dinamika <strong>${annualRel.label}</strong> (Skor harmoni: ${annualRel.score}/100).
+        </p>
+      `;
+
+      renderTwelveMonths(star.element);
+
+      const noteKey = `${profile.id}_${state.selectedYear}`;
+      document.getElementById("annualNoteTextarea").value = state.annualNotes[noteKey] || "";
+
+      populateHePanSelects();
+      if (document.getElementById("page-harian").classList.contains("active")) renderDaily30();
+      if (document.getElementById("page-hepan").classList.contains("active")) renderHePan();
+    }
+
+    function renderPalaceDetail(palace, baseNum, annualNum) {
+      const baseStar = STARS[baseNum];
+      const annualStar = STARS[annualNum];
+      const rel = getElementRelation(baseStar.element, annualStar.element);
+      document.getElementById("palaceDetailBox").innerHTML = `
+        <h3>Istana ${palace.name} (${palace.dir}) <span class="advanced-inline hanzi" style="color:var(--vermilion); font-size:1.05rem;">${palace.hanzi}</span></h3>
+        <div class="detail-meta">
+          <span class="badge badge-neutral">Angka Dasar: ${baseNum} (${baseStar.element})</span>
+          <span class="badge badge-vermilion">Bintang ${state.selectedYear}: ${annualNum} (${annualStar.element})</span>
+          <span class="badge badge-jade">${rel.label}</span>
+        </div>
+        <p style="font-size:0.88rem; color:var(--ink-muted); margin-bottom:0.75rem;">${palace.desc}</p>
+        <p style="font-size:0.85rem; margin-bottom:0.45rem;"><strong>Pengaruh Tahun ${state.selectedYear}:</strong> ${rel.desc}</p>
+        <p style="font-size:0.84rem;"><strong>Saran Praktis:</strong> Optimalkan energi dengan fokus pada ${annualStar.dailyFocus.toLowerCase()}</p>
+      `;
+    }
+
+    function renderTwelveMonths(userElement) {
+      const grid = document.getElementById("twelveMonthsGrid");
+      grid.innerHTML = "";
+      MONTH_NAMES.forEach((mName, idx) => {
+        const mStarNum = getMonthlyCenterStar(state.selectedYear, idx);
+        const mStar = STARS[mStarNum];
+        const rel = getElementRelation(userElement, mStar.element);
+        const badgeCls = rel.type === "produktif" ? "badge-jade" : (rel.type === "harmoni" ? "badge-neutral" : "badge-vermilion");
+        grid.innerHTML += `
+          <div class="month-card">
+            <div class="month-card-top">
+              <strong style="font-size:0.86rem;">${mName}</strong>
+              <span class="badge ${badgeCls}">★${mStarNum}</span>
+            </div>
+            <div style="font-size:0.76rem; color:var(--ink-muted); margin-bottom:0.25rem;">
+              ${mStar.name} (${mStar.element}) • ${rel.label}
+            </div>
+            <div style="font-size:0.78rem;">Fokus: ${mStar.dailyFocus}</div>
+          </div>
+        `;
+      });
+    }
+
+    function saveAnnualNote() {
+      const profile = getActiveProfile();
+      const noteKey = `${profile.id}_${state.selectedYear}`;
+      state.annualNotes[noteKey] = document.getElementById("annualNoteTextarea").value;
+      saveState();
+      const st = document.getElementById("annualNoteSavedStatus");
+      st.textContent = "Tersimpan ✓";
+      setTimeout(() => { st.textContent = "Tersimpan otomatis di browser"; }, 1200);
+    }
+
+    function renderDaily30() {
+      const profile = getActiveProfile();
+      const { kua } = calculateMingGua(profile.birthDate, profile.gender);
+      const userEl = STARS[kua].element;
+      const grid = document.getElementById("daily30Grid");
+      grid.innerHTML = "";
+
+      const daysData = [];
+      for (let i = 0; i < 30; i++) {
+        const d = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + i);
+        const starNum = getDailyStar(d);
+        const star = STARS[starNum];
+        const rel = getElementRelation(userEl, star.element);
+        const iso = d.toISOString().split("T")[0];
+        const label = d.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" });
+        daysData.push({ offset: i, date: d, iso, label, star, rel });
+
+        const card = document.createElement("div");
+        card.className = "day-card" + (i === state.selectedDailyOffset ? " active" : "");
+        card.onclick = () => {
+          state.selectedDailyOffset = i;
+          renderSelectedDay(daysData[i]);
+          document.querySelectorAll(".day-card").forEach(c => c.classList.remove("active"));
+          card.classList.add("active");
+        };
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+            <strong style="font-size:0.84rem;">${i === 0 ? "Hari Ini • " : ""}${label}</strong>
+            <span class="badge ${rel.type === "produktif" ? "badge-jade" : (rel.type === "harmoni" ? "badge-neutral" : "badge-vermilion")}">★${starNum}</span>
+          </div>
+          <div style="font-size:0.75rem; color:var(--ink-muted);">${star.element} • ${rel.label}</div>
+        `;
+        grid.appendChild(card);
+      }
+
+      const activeDay = daysData[state.selectedDailyOffset] || daysData[0];
+      renderSelectedDay(activeDay);
+    }
+
+    function renderSelectedDay(item) {
+      const profile = getActiveProfile();
+      const noteKey = `${profile.id}_${item.iso}`;
+      const existingNote = state.dailyNotes[noteKey] || "";
+      document.getElementById("selectedDayCard").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+          <h3 style="margin:0;">Trik Harian: ${item.label}</h3>
+          <span class="badge badge-vermilion">Bintang ${item.star.num} (${item.star.name})</span>
+        </div>
+        <p style="font-size:0.86rem; color:var(--ink-muted); margin-bottom:0.75rem;">${item.rel.desc}</p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.65rem; margin-bottom:0.85rem;">
+          <div style="background:#fff; padding:0.65rem; border-radius:6px; border:1px solid var(--gold-line); font-size:0.82rem;">
+            <strong style="color:var(--jade); display:block;">Warna Pakaian</strong>${item.star.wearColor}
+          </div>
+          <div style="background:#fff; padding:0.65rem; border-radius:6px; border:1px solid var(--gold-line); font-size:0.82rem;">
+            <strong style="color:var(--jade); display:block;">Fokus Aktivitas</strong>${item.star.dailyFocus}
+          </div>
+          <div style="background:#fff; padding:0.65rem; border-radius:6px; border:1px solid var(--gold-line); font-size:0.82rem;">
+            <strong style="color:var(--vermilion); display:block;">Sebaiknya Dihindari</strong>${item.star.dailyAvoid}
+          </div>
+        </div>
+        <label style="font-size:0.75rem; font-weight:600; color:var(--ink-muted); display:block; margin-bottom:0.25rem;">Catatan Refleksi Harian (${item.iso})</label>
+        <textarea class="form-control" style="min-height:64px;" placeholder="Catatan singkat untuk hari ini..." oninput="saveDailyNote('${noteKey}', this.value)">${existingNote}</textarea>
+      `;
+    }
+
+    function saveDailyNote(key, val) {
+      state.dailyNotes[key] = val;
+      saveState();
+    }
+
+    function populateHePanSelects() {
+      const selA = document.getElementById("hepanSelectA");
+      const selB = document.getElementById("hepanSelectB");
+      const prevA = selA.value;
+      const prevB = selB.value;
+      selA.innerHTML = "";
+      selB.innerHTML = "";
+      state.profiles.forEach((p, idx) => {
+        const optA = new Option(`${p.name} (${p.birthDate})`, p.id);
+        const optB = new Option(`${p.name} (${p.birthDate})`, p.id);
+        selA.add(optA);
+        selB.add(optB);
+        if (prevA === p.id) selA.value = p.id;
+        if (prevB === p.id) selB.value = p.id;
+        else if (!prevB && idx === (state.profiles.length > 1 ? 1 : 0)) selB.value = p.id;
+      });
+    }
+
+    function renderHePan() {
+      const idA = document.getElementById("hepanSelectA").value || state.profiles[0].id;
+      const idB = document.getElementById("hepanSelectB").value || state.profiles[0].id;
+      const pA = state.profiles.find(p => p.id === idA) || state.profiles[0];
+      const pB = state.profiles.find(p => p.id === idB) || state.profiles[0];
+
+      const gA = calculateMingGua(pA.birthDate, pA.gender);
+      const gB = calculateMingGua(pB.birthDate, pB.gender);
+      const sA = STARS[gA.kua];
+      const sB = STARS[gB.kua];
+      const rel = getElementRelation(sA.element, sB.element);
+      const sameGroup = sA.group === sB.group;
+      const finalScore = Math.min(98, rel.score + (sameGroup ? 5 : -3));
+
+      document.getElementById("hepanResultContainer").innerHTML = `
+        <div class="compat-hero">
+          <div class="score-circle">
+            <strong>${finalScore}</strong>
+            <span>Harmoni</span>
+          </div>
+          <div style="flex:1; min-width:220px;">
+            <h3 class="serif" style="font-size:1.35rem; margin-bottom:0.25rem;">${pA.name} & ${pB.name}</h3>
+            <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-bottom:0.5rem;">
+              <span class="badge badge-neutral">${pA.name}: Angka ${gA.kua} (${sA.element})</span>
+              <span class="badge badge-neutral">${pB.name}: Angka ${gB.kua} (${sB.element})</span>
+              <span class="badge badge-jade">${rel.label}</span>
+            </div>
+            <p style="font-size:0.88rem; color:var(--ink-muted);">${rel.desc}</p>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:1rem;">
+          <div class="detail-box">
+            <strong style="color:var(--jade); font-size:0.85rem;">Kekuatan Bersama</strong>
+            <p style="font-size:0.85rem; margin-top:0.35rem;">
+              ${sameGroup
+                ? `Keduanya berasal dari kelompok arah yang sama (<strong>${sA.group}</strong>), sehingga secara alami memiliki ritme ruang dan kenyamanan hidup yang searah.`
+                : `Berbeda kelompok arah (<strong>${sA.group}</strong> vs <strong>${sB.group}</strong>) justru memberi sudut pandang saling melengkapi dalam menghadapi masalah.`}
+            </p>
+          </div>
+          <div class="detail-box">
+            <strong style="color:var(--vermilion); font-size:0.85rem;">Saran Harmonisasi</strong>
+            <p style="font-size:0.85rem; margin-top:0.35rem;">
+              ${rel.type === "tantangan"
+                ? `Perbedaan sifat ${sA.element} dan ${sB.element} dapat dijembatani dengan menyepakati pembagian peran yang jelas serta memberi jeda tenang sebelum berdiskusi.`
+                : `Pertahankan kebiasaan saling menghargai ruang pribadi dan jadwalkan waktu berkualitas bersama secara rutin agar energi baik tetap terjaga.`}
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function printReport(target) {
+      document.body.classList.remove("printing-profil", "printing-hepan");
+      document.body.classList.add("printing-" + target);
+
+      if (target === "hepan") {
+        const idA = document.getElementById("hepanSelectA").value;
+        const idB = document.getElementById("hepanSelectB").value;
+        const pA = state.profiles.find(p => p.id === idA) || state.profiles[0];
+        const pB = state.profiles.find(p => p.id === idB) || state.profiles[0];
+        document.getElementById("cover-title").innerHTML = "Laporan<br>Kecocokan";
+        document.getElementById("cover-owner-label").textContent = "Analisis Dua Orang (He Pan / 合盤)";
+        document.getElementById("cover-owner-name").textContent = `${pA.name} & ${pB.name}`;
+        document.getElementById("cover-owner-meta").textContent = `${pA.birthDate} • ${pB.birthDate}`;
+        document.getElementById("cover-mode-text").innerHTML = `Jenis Laporan: <strong>Kecocokan (He Pan)</strong>`;
+        document.getElementById("cover-year-text").textContent = `Tahun ${state.selectedYear}`;
+      } else {
+        const p = getActiveProfile();
+        const { kua } = calculateMingGua(p.birthDate, p.gender);
+        const modeLabel = state.mode === "lengkap" ? "Lengkap (+ 12 Bulan)" : "Ringkas";
+        document.getElementById("cover-title").innerHTML = "NavaGong";
+        document.getElementById("cover-owner-label").textContent = "Pemilik Bagan";
+        document.getElementById("cover-owner-name").textContent = p.name;
+        document.getElementById("cover-owner-meta").textContent = `Tanggal Lahir: ${p.birthDate} • Angka Pusat ${kua}`;
+        document.getElementById("cover-mode-text").innerHTML = `Mode Laporan: <strong>${modeLabel}</strong>`;
+        document.getElementById("cover-year-text").textContent = `Tahun Analisis: ${state.selectedYear}`;
+      }
+
+      window.print();
+    }
+
+    function exportAllData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `jiugong-mingli-backup-${new Date().toISOString().split("T")[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Data profil & catatan berhasil diekspor.");
+    }
+
+    function importAllData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            state = { ...state, ...parsed };
+            saveState();
+            renderAll();
+            showToast("Data berhasil diimpor.");
+          } else {
+            showToast("Format file JSON tidak valid.");
+          }
+        } catch (err) {
+          showToast("Gagal membaca file JSON.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function openDonateModal() {
+      document.getElementById("donateMessage").textContent = DONATION_CONFIG.message;
+      const container = document.getElementById("donateLinksContainer");
+      container.innerHTML = "";
+      const a = document.createElement("a");
+      a.id = "saweriaActiveLink";
+      a.href = DONATION_CONFIG.saweriaUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.className = "btn btn-primary";
+      a.textContent = "Dukung via Saweria";
+      container.appendChild(a);
+
+      const qrisBox = document.getElementById("qrisBox");
+      if (DONATION_CONFIG.qrisImageUrl) {
+        document.getElementById("qrisImage").src = DONATION_CONFIG.qrisImageUrl;
+        qrisBox.style.display = "block";
+      } else {
+        qrisBox.style.display = "none";
+      }
+
+      document.getElementById("donateModal").classList.add("open");
+    }
+
+    function closeDonateModal() {
+      document.getElementById("donateModal").classList.remove("open");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
